@@ -3,12 +3,11 @@ import json
 from datetime import date
 from html import escape
 from ddgs import DDGS
-from openai import OpenAI
 from dotenv import load_dotenv
+from claude_cli import gerar_json
 
 load_dotenv()
 
-MODELO = "gpt-4o-mini"
 AFILIADOS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "afiliados.json")
 
 TEMAS = [
@@ -427,9 +426,7 @@ def pesquisar_noticias(tema: dict) -> str:
 
 
 def gerar_post(noticias: str, tema: dict) -> dict:
-    """Usa GPT-4o-mini para gerar o post estruturado sobre o tema."""
-    client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
+    """Usa o Claude para gerar o post estruturado sobre o tema."""
     prompt = f"""Com base nas notícias abaixo, crie um post sobre o tema "{tema['nome']}" para um blog de finanças e criptomoedas em português brasileiro.
 
 NOTÍCIAS DO DIA:
@@ -451,20 +448,10 @@ Retorne um JSON com exatamente estes campos:
 - "content": corpo completo do post em HTML
 - "labels": lista de 3-5 tags relevantes ao tema (ex: ["Bitcoin", "Análise", "Mercado"])"""
 
-    resposta = client.chat.completions.create(
-        model=MODELO,
-        messages=[
-            {
-                "role": "system",
-                "content": "Você é um escritor especialista em finanças e criptomoedas. Sempre responde com JSON válido.",
-            },
-            {"role": "user", "content": prompt},
-        ],
-        response_format={"type": "json_object"},
-        temperature=0.7,
+    return gerar_json(
+        "Você é um escritor especialista em finanças e criptomoedas. Responda apenas com JSON válido, sem texto antes ou depois.",
+        prompt,
     )
-
-    return json.loads(resposta.choices[0].message.content)
 
 
 def carregar_afiliado(chave: str | None) -> dict | None:

@@ -2,7 +2,7 @@ name: Publicar Post Diario
 
 on:
   schedule:
-    - cron: '0 11 * * *'  # 08h horario de Brasilia (UTC-3)
+    - cron: '0 9 * * *'  # 06h horario de Brasilia (UTC-3)
   workflow_dispatch:
 
 jobs:
@@ -20,15 +20,17 @@ jobs:
           python-version: '3.12'
 
       - name: Instalar dependências
-        run: pip install -r requirements.txt
+        run: |
+          pip install -r requirements.txt
+          npm install -g @anthropic-ai/claude-code
 
       - name: Restaurar arquivos sensíveis
         run: |
           echo '${{ secrets.CREDENTIALS_JSON }}' | base64 -d > credentials.json
           echo '${{ secrets.TOKEN_JSON }}' | base64 -d > token.json
-          printf 'OPENAI_API_KEY=%s\nBLOGGER_BLOG_ID=%s\n' \
-            '${{ secrets.OPENAI_API_KEY }}' \
-            '${{ secrets.BLOGGER_BLOG_ID }}' > .env
+          printf 'BLOGGER_BLOG_ID=%s\n' '${{ secrets.BLOGGER_BLOG_ID }}' > .env
 
       - name: Publicar post
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: python main.py

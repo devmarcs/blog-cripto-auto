@@ -15,13 +15,12 @@ import re
 import sys
 import json
 from html import unescape
-from openai import OpenAI
 from dotenv import load_dotenv
 from blogger_client import listar_posts
+from claude_cli import gerar_json
 
 load_dotenv()
 
-MODELO = "gpt-4o-mini"
 PASTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "roteiros")
 
 FORMATOS = {
@@ -53,8 +52,6 @@ def html_para_texto(html: str) -> str:
 
 def gerar_roteiro(post: dict, formato: str) -> dict:
     fmt = FORMATOS[formato]
-    client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-
     prompt = f"""Transforme o post de blog abaixo em um roteiro de vídeo para YouTube em português brasileiro.
 
 FORMATO: {fmt['descricao']}, com {fmt['cenas']} e {fmt['por_cena']}. Respeite o total de palavras: a narração é o que define a duração do vídeo.
@@ -78,35 +75,20 @@ Retorne JSON com exatamente estes campos:
 - "cenas": lista de objetos com "numero", "duracao_seg", "narracao", "visual", "texto_na_tela", "transicao"
 - "duracao_seg" deve ser coerente com a narração (cerca de 2,5 palavras por segundo)"""
 
-    mensagens = [
-        {
-            "role": "system",
-            "content": "Você é roteirista de vídeos de finanças e criptomoedas para YouTube. Sempre responde com JSON válido.",
-        },
-        {"role": "user", "content": prompt},
-    ]
-    # O modelo costuma entregar narração curta demais; pede expansão até 2 vezes.
+    sistema = "Você é roteirista de vídeos de finanças e criptomoedas para YouTube. Responda apenas com JSON válido, sem texto antes ou depois."
+    # O modelo pode entregar narração curta demais; pede expansão até 2 vezes.
+    pedido = prompt
     for _ in range(3):
-        resposta = client.chat.completions.create(
-            model=MODELO,
-            messages=mensagens,
-            response_format={"type": "json_object"},
-            temperature=0.7,
-        )
-        conteudo = resposta.choices[0].message.content
-        r = json.loads(conteudo)
+        r = gerar_json(sistema, pedido)
         palavras = contar_palavras(r)
         if palavras >= fmt["min_palavras"]:
             break
-        mensagens += [
-            {"role": "assistant", "content": conteudo},
-            {
-                "role": "user",
-                "content": f"A narração somada tem {palavras} palavras; o mínimo é {fmt['min_palavras']}. "
-                f"Reescreva com {fmt['por_cena']}, explicando melhor cada ponto com o que está no post "
-                "(sem inventar dados). Ajuste duracao_seg. Retorne o mesmo JSON completo.",
-            },
-        ]
+        pedido = (
+            f"{prompt}\n\nSUA VERSÃO ANTERIOR:\n{json.dumps(r, ensure_ascii=False)}\n\n"
+            f"A narração somada tem {palavras} palavras; o mínimo é {fmt['min_palavras']}. "
+            f"Reescreva com {fmt['por_cena']}, explicando melhor cada ponto com o que está no post "
+            "(sem inventar dados). Ajuste duracao_seg. Retorne o mesmo JSON completo."
+        )
     return r
 
 

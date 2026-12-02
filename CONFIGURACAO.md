@@ -1,6 +1,6 @@
 # Guia de Configuração — Blog Cripto Automático
 
-Automação que pesquisa notícias de criptomoedas e finanças diariamente e publica posts no Blogger usando agno + GPT-4o-mini.
+Automação que pesquisa notícias de criptomoedas e finanças diariamente e publica posts no Blogger usando o Claude (pela assinatura Claude Pro/Max, via Claude Code).
 
 ---
 
@@ -8,7 +8,7 @@ Automação que pesquisa notícias de criptomoedas e finanças diariamente e pub
 
 - Python 3.10+
 - Conta Google com um blog no [Blogger](https://www.blogger.com)
-- Conta na [OpenAI](https://platform.openai.com) com saldo (mínimo ~$1)
+- Assinatura Claude Pro ou Max e o [Claude Code](https://docs.claude.com/claude-code) instalado e logado (`npm install -g @anthropic-ai/claude-code` e depois `claude`)
 
 ---
 
@@ -66,7 +66,6 @@ cp .env.example .env
 Edite o `.env`:
 
 ```env
-OPENAI_API_KEY=sk-...          # sua chave da OpenAI
 BLOGGER_BLOG_ID=1234567890     # o Blog ID do passo anterior
 ```
 
@@ -148,11 +147,21 @@ blog-cripto/
 | Item | Custo |
 |------|-------|
 | DuckDuckGo (busca) | Grátis |
-| GPT-4o-mini por post | ~$0,0015 |
+| Claude (assinatura Pro/Max) | Incluso na assinatura |
 | Blogger API | Grátis |
-| **Total por dia** | **~$0,0015** |
+| **Total por dia** | **R$ 0 além da assinatura** |
 
-Com $3 de saldo na OpenAI, a automação roda por aproximadamente **5 anos** de posts diários.
+Cada post é uma mensagem e entra no limite de uso da assinatura (janela de 5 horas e limite semanal). O consumo é pequeno.
+
+### GitHub Actions
+
+O workflow precisa destes secrets no repositório:
+
+| Secret | Origem |
+|--------|--------|
+| `CLAUDE_CODE_OAUTH_TOKEN` | Rode `claude setup-token` na sua máquina e copie o token. **Vale 1 ano**: gere outro antes de vencer |
+| `BLOGGER_BLOG_ID` | Passo 3 |
+| `CREDENTIALS_JSON` / `TOKEN_JSON` | `credentials.json` e `token.json` em base64 |
 
 ---
 
@@ -167,5 +176,8 @@ Com $3 de saldo na OpenAI, a automação roda por aproximadamente **5 anos** de 
 **`BLOGGER_BLOG_ID não definido`**
 → Verifique se o arquivo `.env` existe e contém o Blog ID correto.
 
-**`Erro de quota da OpenAI`**
-→ Verifique seu saldo em [platform.openai.com/usage](https://platform.openai.com/usage).
+**`claude -p falhou` / erro de autenticação no GitHub Actions**
+→ O `CLAUDE_CODE_OAUTH_TOKEN` venceu ou foi revogado. Rode `claude setup-token` e atualize o secret.
+
+**`claude -p retornou erro` por limite de uso**
+→ O limite da assinatura foi atingido na janela atual. A próxima execução agendada tenta de novo.
