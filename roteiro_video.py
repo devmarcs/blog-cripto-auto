@@ -16,7 +16,7 @@ import sys
 import json
 from html import unescape
 from dotenv import load_dotenv
-from blogger_client import listar_posts
+from blogger_client import listar_posts, hoje_brasil
 from claude_cli import gerar_json
 
 load_dotenv()
@@ -52,6 +52,7 @@ def html_para_texto(html: str) -> str:
 
 def gerar_roteiro(post: dict, formato: str) -> dict:
     fmt = FORMATOS[formato]
+    ano = hoje_brasil().year
     prompt = f"""Transforme o post de blog abaixo em um roteiro de vídeo para YouTube em português brasileiro.
 
 FORMATO: {fmt['descricao']}, com {fmt['cenas']} e {fmt['por_cena']}. Respeite o total de palavras: a narração é o que define a duração do vídeo.
@@ -61,7 +62,7 @@ Título: {post['title']}
 {html_para_texto(post['content'])}
 
 REGRAS:
-- Ano atual: 2026. Nunca trate 2024 ou 2025 como presente
+- Ano atual: {ano}. Nunca trate anos anteriores como presente
 - Gancho forte nos primeiros 3 segundos; fechamento com chamada para inscrição/comentário
 - Narração em linguagem falada, frases curtas, sem jargão não explicado
 - Use apenas dados presentes no post; não invente números

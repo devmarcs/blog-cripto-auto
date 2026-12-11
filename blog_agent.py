@@ -427,13 +427,14 @@ def pesquisar_noticias(tema: dict) -> str:
 
 def gerar_post(noticias: str, tema: dict) -> dict:
     """Usa o Claude para gerar o post estruturado sobre o tema."""
+    ano = hoje_brasil().year
     prompt = f"""Com base nas notícias abaixo, crie um post sobre o tema "{tema['nome']}" para um blog de finanças e criptomoedas em português brasileiro.
 
 NOTÍCIAS DO DIA:
 {noticias}
 
 REQUISITOS DO POST:
-- Ano atual: 2026. Nunca mencione 2024 ou 2025 como presente
+- Ano atual: {ano}. Nunca trate anos anteriores como presente
 - Foco exclusivo no tema: {tema['nome']}
 - Entre 500 e 600 palavras
 - Tom informativo, acessível para iniciantes mas interessante para quem já investe
