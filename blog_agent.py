@@ -1,10 +1,10 @@
 import os
 import json
-from datetime import date
 from html import escape
 from ddgs import DDGS
 from dotenv import load_dotenv
 from claude_cli import gerar_json
+from blogger_client import hoje_brasil
 
 load_dotenv()
 
@@ -401,7 +401,7 @@ TEMAS = [
 
 def selecionar_tema() -> dict:
     """Seleciona o tema do dia de forma rotativa pelo dia do ano."""
-    dia_do_ano = date.today().timetuple().tm_yday
+    dia_do_ano = hoje_brasil().timetuple().tm_yday
     tema = TEMAS[dia_do_ano % len(TEMAS)]
     print(f"Tema do dia ({dia_do_ano}): {tema['nome']}")
     return tema

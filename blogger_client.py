@@ -1,5 +1,6 @@
 import os
-from datetime import datetime, timezone
+from datetime import date, datetime, time
+from zoneinfo import ZoneInfo
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 from google.auth.transport.requests import Request
@@ -10,6 +11,8 @@ load_dotenv()
 SCOPES = ["https://www.googleapis.com/auth/blogger"]
 TOKEN_FILE = "token.json"
 CREDENTIALS_FILE = "credentials.json"
+# O runner do GitHub roda em UTC; o "dia" do blog é o de Brasília.
+FUSO = ZoneInfo("America/Sao_Paulo")
 
 
 def _obter_credenciais():
@@ -31,6 +34,10 @@ def _obter_credenciais():
     return creds
 
 
+def hoje_brasil() -> date:
+    return datetime.now(FUSO).date()
+
+
 def post_ja_publicado_hoje() -> bool:
     """Verifica se já existe um post publicado hoje no Blogger."""
     blog_id = os.getenv("BLOGGER_BLOG_ID")
@@ -40,9 +47,9 @@ def post_ja_publicado_hoje() -> bool:
     creds = _obter_credenciais()
     service = build("blogger", "v3", credentials=creds)
 
-    hoje = datetime.now(timezone.utc).date()
-    inicio = f"{hoje.isoformat()}T00:00:00Z"
-    fim = f"{hoje.isoformat()}T23:59:59Z"
+    hoje = hoje_brasil()
+    inicio = datetime.combine(hoje, time.min, FUSO).isoformat()
+    fim = datetime.combine(hoje, time(23, 59, 59), FUSO).isoformat()
 
     resultado = service.posts().list(
         blogId=blog_id,
