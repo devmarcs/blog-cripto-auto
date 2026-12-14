@@ -8,6 +8,8 @@ from blogger_client import hoje_brasil
 
 load_dotenv()
 
+MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
+         "agosto", "setembro", "outubro", "novembro", "dezembro"]
 AFILIADOS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "afiliados.json")
 
 TEMAS = [
@@ -408,13 +410,24 @@ def selecionar_tema() -> dict:
 
 
 def pesquisar_noticias(tema: dict) -> str:
-    """Busca notícias recentes do tema usando DuckDuckGo."""
-    resultados = []
+    """Busca notícias recentes do tema no DuckDuckGo: da semana, depois do mês, depois a busca comum."""
     with DDGS() as ddgs:
+        for timelimit in ("w", "m"):
+            resultados = []
+            for query in tema["queries"]:
+                try:
+                    for h in ddgs.news(query, max_results=3, timelimit=timelimit):
+                        data = (h.get("date") or "")[:10]
+                        resultados.append(f"- [{data}] {h['title']}: {h['body']}")
+                except Exception:
+                    continue
+            if len(resultados) >= 4:
+                return "\n".join(resultados)
+
+        resultados = []
         for query in tema["queries"]:
             try:
-                hits = list(ddgs.text(query, max_results=3, timelimit="y"))
-                for h in hits:
+                for h in ddgs.text(query, max_results=3, timelimit="m"):
                     resultados.append(f"- {h['title']}: {h['body']}")
             except Exception:
                 continue
@@ -427,14 +440,18 @@ def pesquisar_noticias(tema: dict) -> str:
 
 def gerar_post(noticias: str, tema: dict) -> dict:
     """Usa o Claude para gerar o post estruturado sobre o tema."""
-    ano = hoje_brasil().year
-    prompt = f"""Com base nas notícias abaixo, crie um post sobre o tema "{tema['nome']}" para um blog de finanças e criptomoedas em português brasileiro.
+    hoje = hoje_brasil()
+    data_hoje = f"{hoje.day} de {MESES[hoje.month - 1]} de {hoje.year}"
+    prompt = f"""Hoje é {data_hoje}. Com base nas notícias abaixo, escreva um post de notícia e análise sobre o tema "{tema['nome']}" para um blog de finanças e criptomoedas em português brasileiro.
 
-NOTÍCIAS DO DIA:
+NOTÍCIAS RECENTES (entre colchetes, a data de publicação quando disponível):
 {noticias}
 
 REQUISITOS DO POST:
-- Ano atual: {ano}. Nunca trate anos anteriores como presente
+- Trate como notícia: abra com o fato mais recente e relevante das notícias (o que aconteceu, números, quem) e depois explique o contexto e o que isso significa para o investidor
+- Prefira as notícias mais recentes; ignore as que forem velhas ou não tiverem relação com o tema
+- Situe o tempo com expressões como "nesta semana", "nos últimos dias" ou a data do fato, não com o ano
+- Só cite um ano quando ele fizer parte de um fato (ex.: "meta de inflação para {hoje.year + 1}"); nunca trate anos anteriores como presente
 - Foco exclusivo no tema: {tema['nome']}
 - Entre 500 e 600 palavras
 - Tom informativo, acessível para iniciantes mas interessante para quem já investe
@@ -445,7 +462,7 @@ REQUISITOS DO POST:
 - NÃO inclua links nem URLs no texto
 
 Retorne um JSON com exatamente estes campos:
-- "title": título atraente e específico para o tema (sem HTML, sem aspas)
+- "title": título de notícia que diga o fato principal (ex.: "Ibovespa oscila perto dos 166 mil pontos: fiscal, dólar e Petrobras ditam o ritmo da bolsa"). Sem ano no título, sem "guia completo", sem HTML, sem aspas
 - "content": corpo completo do post em HTML
 - "labels": lista de 3-5 tags relevantes ao tema (ex: ["Bitcoin", "Análise", "Mercado"])"""
 
