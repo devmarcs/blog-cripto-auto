@@ -4,8 +4,13 @@ Uso:
   python main.py --dry-run → apenas mostra o post, sem publicar
 """
 import sys
+from datetime import datetime
 from blog_agent import gerar_conteudo_post
-from blogger_client import publicar_post, post_ja_publicado_hoje, buscar_posts_relacionados
+from blogger_client import FUSO, publicar_post, post_ja_publicado_hoje, buscar_posts_relacionados
+
+# O schedule do GitHub atrasa horas e já chegou a rodar de madrugada, publicando
+# o post do dia antes das 06h. Antes desse horário nada é publicado.
+HORA_MINIMA = 6
 
 
 def main():
@@ -13,6 +18,10 @@ def main():
 
     try:
         if not dry_run:
+            agora = datetime.now(FUSO)
+            if agora.hour < HORA_MINIMA:
+                print(f"São {agora:%H:%M} em Brasília; o post do dia só sai a partir das {HORA_MINIMA}h. Encerrando.")
+                return
             try:
                 if post_ja_publicado_hoje():
                     print("Post de hoje já foi publicado. Encerrando sem criar duplicata.")
